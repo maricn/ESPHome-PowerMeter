@@ -8,14 +8,14 @@ substitutions:
 
 esphome:
   name: "${device_name}"
-  name_add_mac_suffix: true
+  name_add_mac_suffix: false # no need to add the suffix, there's only one device of this type on the network
   project:
     name: "${project_name}"
     version: "${project_version}"
   platformio_options:
     upload_speed: 115200
   includes:
-    - helpers.h
+    - includes/helpers.h
 
 esp32:
   board: esp32-s2-saola-1
@@ -31,6 +31,7 @@ api:
     key: !secret api_encryption_key
 
 ota:
+  platform: "esphome"
   password: !secret ota_password
 
 #Public location of this yaml file
@@ -49,9 +50,9 @@ wifi:
     ssid: "${ap_ssid}"
     password: "${ap_pwd}"
   manual_ip:
-    static_ip: 192.168.178.163
+    static_ip: 10.0.30.33
     subnet: 255.255.255.0
-    gateway: 192.168.178.1
+    gateway: 10.0.30.1
 
 time:
   - platform: homeassistant
@@ -103,14 +104,12 @@ sensor:
     filters:
       - delta: 0.02
       - calibrate_linear:
-          - -0.05 -> 0
           - 0 -> 0
-          - 0.013 -> 1.12
-          - 0.015 -> 1.19
-          - 0.096 -> 9.1
+          - 0.4 -> 1.2
+          - 2.8 -> 9.77
 
   - platform: ct_clamp
-    sensor: Input_2  # not in use right now 2024-08-14T12:06:02+0200
+    sensor: Input_2
     name: "Circuit 2"
     id: Circuit_2
     sample_duration: 200ms
@@ -119,7 +118,7 @@ sensor:
       - delta: 0.02
       - calibrate_linear:
           - 0 -> 0
-          - 1 -> 1
+          - 0.022 -> 0.66
 
   - platform: ct_clamp
     sensor: Input_3
@@ -131,7 +130,7 @@ sensor:
       - delta: 0.02
       - calibrate_linear:
           - 0 -> 0
-          - 0.083 -> 8.15
+          - 2.5 -> 8.2
 
   - platform: ct_clamp
     sensor: Input_4
@@ -143,9 +142,9 @@ sensor:
       - delta: 0.02
       - calibrate_linear:
           - 0 -> 0
-          - 0.007 -> 0.55
-          - 0.009 -> 0.88
-          - 0.017 -> 1.65
+          - 0.1 -> 0.3
+          - 0.11 -> 0.38
+          - 0.55 -> 1.15
 
   - platform: ct_clamp
     sensor: Input_5
@@ -157,10 +156,7 @@ sensor:
       - delta: 0.02
       - calibrate_linear:
           - 0 -> 0
-          # expected values aggregated from other clamps (can't physically reach this one):
-          - 0.001 -> 0.007
-          - 0.010 -> 0.080
-          - 0.100 -> 9.700
+          - 0.022 -> 0.66
 
   - platform: template
     name: "Circuit 1..2"  # Derives the aggregated sum value of circuits 1 and 2 by deducting circuits 3,4,5 from the total measured value of 1..5
@@ -180,8 +176,7 @@ sensor:
       - delta: 0.02
       - calibrate_linear:
           - 0 -> 0
-          - 0.008 -> 0.71
-          - 0.120 -> 11.5
+          - 3.0 -> 11.02
 
   - platform: total_daily_energy
     name: "Circuit 1..5 - Daily Power"
@@ -255,7 +250,7 @@ sensor:
   - platform: wifi_signal
     name: "WiFi Signal Sensor"
     id: wifisignal
-    update_interval: 20s
+    update_interval: 60s
 
   # Homeassistant data
   - platform: homeassistant
@@ -281,29 +276,34 @@ font:
       - "\U0000ebd6" # wifi-strength-2
       - "\U0000ebe1" # wifi-strength-3
       - "\U0000e1d8" # wifi-strength-4
-      - "\U000f05aa" # wifi-off
 
 spi:
   clk_pin: GPIO12
   mosi_pin: GPIO11  # Works on the e-paper
 
 image:
-  - file: https://smart-powermeter.readthedocs.io/en/v2r2/_images/Gauge.png
-    id: gauge
-  - file: https://smart-powermeter.readthedocs.io/en/v2r2/_images/Gauge_1.png
-    id: gauge_1
-  - file: mdi:home-lightning-bolt
-    id: power
-    resize: 18x18
-  - file: mdi:cash-multiple
-    id: cash
-    resize: 18x18
-  - file: mdi:currency-eur
-    id: euro
-    resize: 18x18
-  - file: mdi:lightning-bolt
-    id: bolt
-    resize: 22x22
+  - platform: file
+    defaults:
+      type: grayscale
+    files:
+      - file: https://smart-powermeter.readthedocs.io/en/v2r2/_images/Gauge.png
+        id: gauge
+        type: binary
+      - file: https://smart-powermeter.readthedocs.io/en/v2r2/_images/Gauge_1.png
+        id: gauge_1
+        type: binary
+      - file: mdi:home-lightning-bolt
+        id: power
+        resize: 18x18
+      - file: mdi:cash-multiple
+        id: cash
+        resize: 18x18
+      - file: mdi:currency-eur
+        id: euro
+        resize: 18x18
+      - file: mdi:lightning-bolt
+        id: bolt
+        resize: 22x22
 
 display:
   - platform: waveshare_epaper
